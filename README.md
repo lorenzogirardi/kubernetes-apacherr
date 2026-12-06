@@ -114,6 +114,8 @@ tests/test-image.sh lgirardi/apacherr:<tag> [linux/amd64]   # proxy, Host handli
 ```
 
 - Listens on **8080** (an unprivileged user cannot bind 80); the Service keeps port 80 and maps it to 8080.
+  Virtual hosts in the site configuration must be `<VirtualHost *:8080>`: with `*:80` none matches and every request
+  falls to the default host.
 - Runs with a read-only root filesystem and no capabilities. Writable paths: `/tmp` (pid file, runtime files) and
   `logs/` (per-virtual-host logs), both `emptyDir` in the Deployment. Access and error logs go to the container output.
 - `mod_datadog` ([DataDog/httpd-datadog](https://github.com/DataDog/httpd-datadog), pinned by version and sha256) is
