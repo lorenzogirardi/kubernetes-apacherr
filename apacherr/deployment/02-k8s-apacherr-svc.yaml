@@ -8,6 +8,7 @@ metadata:
 spec:
   ports:
   - port: 80
+    targetPort: http   # the container listens on 8080 (non-root)
     protocol: TCP
   selector:
     app: apacherr

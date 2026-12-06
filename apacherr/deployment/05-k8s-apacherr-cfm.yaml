@@ -5,7 +5,7 @@ metadata:
   namespace: apacherr
 data:
   proxy-home.conf: |
-    <VirtualHost *:80>
+    <VirtualHost *:8080>
     ServerAdmin email@example.com
     DocumentRoot /usr/local/apache2/htdocs/
     ServerName www.example.com
