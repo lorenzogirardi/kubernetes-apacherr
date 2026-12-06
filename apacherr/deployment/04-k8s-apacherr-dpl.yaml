@@ -1,10 +1,10 @@
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: apacherr
   namespace: apacherr
 spec:
-  replicas: 2
+  replicas: 1
   strategy:
     type: RollingUpdate
   revisionHistoryLimit: 10
@@ -16,9 +16,20 @@ spec:
       labels:
         app: apacherr
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: apacherr
-        image: lgirardi/apacherr:v0.3
+        image: lgirardi/apacherr:v2471
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         resources:
           limits:
             cpu: 300m
@@ -28,23 +39,32 @@ spec:
             memory: 125Mi
         ports:
         - name: http
-          containerPort: 80
+          containerPort: 8080
         volumeMounts:
         - name: apacherr-80-config
-          mountPath: /usr/local/apache2/conf/custom          
+          mountPath: /usr/local/apache2/conf/custom
+        # the only writable paths: pid file and runtime files in /tmp, virtual-host logs in logs/
+        - name: tmp
+          mountPath: /tmp
+        - name: logs
+          mountPath: /usr/local/apache2/logs
         livenessProbe:
           httpGet:
             path: /
-            port: 80
-          initialDelaySeconds: 45
+            port: http
+          initialDelaySeconds: 15
           timeoutSeconds: 10
         readinessProbe:
           httpGet:
             path: /
-            port: 80
+            port: http
           initialDelaySeconds: 2
           timeoutSeconds: 10
       volumes:
-        - name: apacherr-80-config 
+        - name: apacherr-80-config
           configMap:
-            name: apacherr-80-config   
+            name: apacherr-80-config
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}

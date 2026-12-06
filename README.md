@@ -99,5 +99,24 @@ container on the source.
 
 kubectl apply -f apacherr/deployment/
 
+## Image
 
+`apacherr/docker/Dockerfile` builds Apache httpd 2.4.71 on the `lg-base` distroless image
+([ACT-lg-baseimg](https://github.com/lorenzogirardi/ACT-lg-baseimg)): no shell, no package manager, uid 65532.
+A Debian stage of the same release as the base installs `apache2-bin`; only the binary, the modules the configuration
+loads and the shared libraries `ldd` lists are copied onto the base. Libraries the base already carries (glibc,
+OpenSSL, zlib...) are not copied: their fixes come from a new base image. dpkg records are written to
+`/var/lib/dpkg/status.d` so vulnerability scanners see what was copied.
+
+```bash
+docker build -t lgirardi/apacherr:<tag> apacherr/docker/
+tests/test-image.sh lgirardi/apacherr:<tag> [linux/amd64]   # proxy, Host handling, rewrite, headers, server-status
+```
+
+- Listens on **8080** (an unprivileged user cannot bind 80); the Service keeps port 80 and maps it to 8080.
+- Runs with a read-only root filesystem and no capabilities. Writable paths: `/tmp` (pid file, runtime files) and
+  `logs/` (per-virtual-host logs), both `emptyDir` in the Deployment. Access and error logs go to the container output.
+- `mod_datadog` ([DataDog/httpd-datadog](https://github.com/DataDog/httpd-datadog), pinned by version and sha256) is
+  loaded on amd64 only: Datadog ships no arm64 build, and the `LoadModule` line is commented out there.
+- Tag = httpd version without dots (`v2471` = 2.4.71).
 
